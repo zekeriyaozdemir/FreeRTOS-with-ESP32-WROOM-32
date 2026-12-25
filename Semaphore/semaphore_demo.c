@@ -1,0 +1,90 @@
+/*
+ * FreeRTOS Binary Semaphore Demo  
+ * Pass a parameter to a task using a binary semaphore.
+*/
+
+#if CONFIG_FREERTOS_UNICORE
+    static const BaseType_t cpu_core = 0;
+#else
+    static const BaseType_t cpu_core = 1;
+#endif
+
+//**LED macro
+static const int LED_PIN = 2;
+
+//**Global
+static SemaphoreHandle_t bin_sem;
+
+//**TASK: Blink LED
+void blinkLED(void *parameters)
+{
+    //**copy the parameter into a local variable
+    int num = *(int *)parameters;
+
+    //**Release the binary semaphore so that the creating function can finish
+    xSemaphoreGive(bin_sem);
+
+    // Print the parameter
+    Serial.print("Received: ");
+    Serial.println(num);
+
+    // Configure the LED pin
+    pinMode(LED_PIN, OUTPUT);
+
+    // Blink forever and ever
+    while (1) {
+      digitalWrite(LED_PIN, HIGH);
+      vTaskDelay(num / portTICK_PERIOD_MS);
+      digitalWrite(LED_PIN, LOW);
+      vTaskDelay(num / portTICK_PERIOD_MS);
+    }
+}
+
+
+void setup()
+{
+    long int delay_arg;
+
+   //**Baudrate COM
+   Serial.begin(115200);
+   
+   //**wait for starting system
+   vTaskDelay(3000 / portTICK_PERIOD_MS);
+   Serial.println();
+   Serial.println("---------- FreeRTOS SEMAPHORE ----------");
+
+   Serial.println("Enter a number for delay (milliseconds)");
+
+   // Wait for input from Serial
+   while (Serial.available() <= 0);
+
+   // Read integer value
+   delay_arg = Serial.parseInt();
+   Serial.print("Sending: ");
+   Serial.println(delay_arg);
+   
+   // Create binary semaphore before starting tasks
+   bin_sem = xSemaphoreCreateBinary();
+
+   // Start task 1
+   xTaskCreatePinnedToCore(blinkLED,
+                          "Blink LED",
+                          1024,
+                          (void *)&delay_arg,
+                          1,
+                          NULL,
+                          cpu_core);
+
+   // Do nothing until binary semaphore has been returned
+   xSemaphoreTake(bin_sem, portMAX_DELAY);
+
+   // Show that we accomplished our task of passing the stack-based argument
+   Serial.println("Done!");
+  
+}
+
+void loop()
+{
+   // Do nothing but allow yielding to lower-priority tasks
+   vTaskDelay(1000 / portTICK_PERIOD_MS);
+}
