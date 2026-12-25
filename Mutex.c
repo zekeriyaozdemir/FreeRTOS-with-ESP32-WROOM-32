@@ -8,9 +8,13 @@
     static const BaseType_t cpu_core = 1;
 #endif
 
-//**Globals
+//**Global
 static int num = 0;
+
+//**Handles
 static SemaphoreHandle_t mutex;
+static TaskHandle_t task_1;
+static TaskHandle_t task_2;
 
 //** TASK: Increment number
 void incTask(void *parameter)
@@ -61,7 +65,7 @@ void setup()
                            1024,
                            NULL,
                            1,
-                           NULL,
+                           &task_1,
                            cpu_core);
 
    xTaskCreatePinnedToCore(incTask,
@@ -69,11 +73,15 @@ void setup()
                            1024,
                            NULL,
                            1,
-                           NULL,
+                           &task_2,
                            cpu_core);
    
-   //**Delete Task
+   //**Delete Setup Task
    vTaskDelete(NULL);
+
+   //**If Want Delete TASKs use Handle names instead of NULL
+   //**vTaskDelete(task_1);
+   //**vTaskDelete(task_2);
 }
 
 void loop()
